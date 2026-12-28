@@ -1,0 +1,71 @@
+# dsh-supervisor-lite
+# - supervisor-host: creates the idle supervisor session and registers supervisor_report.
+# - preset-supervisor: declares the supervisor agent preset and its tools.
+#
+# Portable defaults live in lib/config.js. Keep machine-specific workspace
+# paths, provider/model ids, and credentials out of this file; deployments can
+# override model, workspace, persona, and other preferences in their profile.
+- insert:
+    - id: supervisor-host
+      name: dsh-supervisor-lite
+      config:
+        workerPreset: standard
+    - id: preset-supervisor
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: supervisor
+        name: 主管
+        description: 默认空闲的 LLM 主管：展开你的意思，管理并复用带用途标签的工作会话。
+        order: 5
+        plugins:
+          # Native tool allow-list for the supervisor preset. Split mode registers
+          # catalog + fourteen single-action tools + queue tool + approval (17 tools); legacy
+          # mode registers catalog + batch act + approval (3 tools). Only the
+          # active set is exposed to the model. The two restart tools are allowed
+          # here but are registered only when restartCoordinator is enabled.
+          - id: tool-registry-native
+            name: '@deepseek-ai/dsh-tool-registry-native'
+            config:
+              allow:
+                - supervisor_catalog
+                - supervisor_create_workspace
+                - supervisor_create_session
+                - supervisor_send_message
+                - supervisor_update_tag
+                - supervisor_cancel_session
+                - supervisor_rename_session
+                - supervisor_archive_blank_session
+                - supervisor_purge_missing_session
+                - supervisor_update_handoff
+                - supervisor_add_note
+                - supervisor_update_note
+                - supervisor_consolidate_notes
+                - supervisor_archive_note
+                - supervisor_delete_note
+                - supervisor_queue
+                - supervisor_decide_approval
+                - supervisor_act
+                - supervisor_request_restart
+                - supervisor_cancel_restart
+          - id: supervisor-tools
+            name: dsh-supervisor-lite/preset
+          # DSH's official compaction stack, isolated to this preset. The
+          # supervisor gets automatic compaction and the /compact command; no
+          # extra model tool is added.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

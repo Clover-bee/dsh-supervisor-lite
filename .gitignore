@@ -1,0 +1,14 @@
+# Local dependencies and package artifacts
+node_modules/
+*.tgz
+*.log
+coverage/
+
+# Local DSH data, profiles, and logs
+.dsh/
+profiles/
+dsh-home/
+
+# OS files
+.DS_Store
+Thumbs.db

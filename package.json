@@ -1,0 +1,79 @@
+{
+  "name": "dsh-supervisor-lite",
+  "version": "0.1.0",
+  "description": "Idle-by-default supervisor plugin for DeepSeek Harness: delegate work to tagged worker sessions, configure per-task preset/model/permission overrides, and enforce a read-only approval guard.",
+  "author": "Clover-bee",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Clover-bee/dsh-supervisor-lite"
+  },
+  "homepage": "https://github.com/Clover-bee/dsh-supervisor-lite#readme",
+  "bugs": {
+    "url": "https://github.com/Clover-bee/dsh-supervisor-lite/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "deepseek-harness-plugin",
+    "dsh",
+    "dsh-plugin",
+    "plugin",
+    "supervisor",
+    "multi-agent",
+    "agent-orchestration",
+    "session-management"
+  ],
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./preset": "./preset.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "preset.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "scripts/restart/Start-DshRelaunchWatchdog.ps1",
+    "scripts/restart/DshRelaunchWatchdog.ps1",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/run-all.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "~3.21.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/schemastery": "3.21.0"
+  },
+  "engines": {
+    "dsh": "0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  }
+}
