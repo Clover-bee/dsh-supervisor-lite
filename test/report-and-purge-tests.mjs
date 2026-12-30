@@ -573,7 +573,7 @@ await check('purge rejects when a different session holds the live roster entry 
 
 await check('tool surfaces are English; confirmation cards remain Chinese; canonical enums and aliases stay compatible', async () => {
   toolNames = tools.map(item => item.name)
-  assert.equal(toolNames.length, 17)
+  assert.equal(toolNames.length, 18)
   assert.equal(toolNames.includes('supervisor_purge_missing_session'), true)
   assert.equal(toolNames.includes('supervisor_act'), false)
   assert.equal(toolset.NATIVE_ALLOW_NAMES.includes('supervisor_purge_missing_session'), true)

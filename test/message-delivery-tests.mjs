@@ -154,14 +154,13 @@ const ctx = {
   agentPresets: {
     async list() {
       return [
+        { id: 'ptc', name: 'PTC' },
         { id: 'standard', name: 'Standard' },
         { id: 'minimal', name: 'Minimal' },
-        { id: 'cordis', name: 'Cordis' },
-        { id: 'ptc', name: 'PTC' },
       ]
     },
     async resolve(id) {
-      if (!['standard', 'minimal', 'cordis', 'ptc'].includes(id)) throw new Error(`Unknown agent preset: ${id}`)
+      if (!['ptc', 'standard', 'minimal'].includes(id)) throw new Error(`Unknown agent preset: ${id}`)
       return { id }
     },
   },

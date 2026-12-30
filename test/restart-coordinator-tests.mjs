@@ -55,6 +55,7 @@ function makeWorld(dirs, extra = {}) {
     },
     jobs: [{ id: 'job-1', status: 'completed' }],
     schedule: [{ id: 'sch-1', status: 'ended', executionActive: false }],
+    scheduleTasks: [],
     tasks: { sup: [{ status: 'completed' }], w1: [] },
     teamEnabled: true,
     pendingApprovals: [],
@@ -149,7 +150,7 @@ function makeGateContext(world) {
 function gateOptions(world, dir, extra = {}) {
   return {
     supervisorId: world.supervisorId,
-    getState: () => ({ supervisor: { sessionId: world.supervisorId }, supervisorAuthority: world.authority }),
+    getState: () => ({ supervisor: { sessionId: world.supervisorId }, supervisorAuthority: world.authority, scheduleTasks: world.scheduleTasks }),
     dir,
     listPendingApprovals: () => world.pendingApprovals,
     samples: 1,
@@ -379,6 +380,28 @@ await check('idle gate ignores only the supervisor in-flight tool turn; every bu
     assert.ok(result.blockers.includes(expected), `${expected} missing from ${result.blockers.join(',')}`)
   }
 
+  const futureAt = new Date(Date.now() + 60_000).toISOString()
+  const pastAt = new Date(Date.now() - 60_000).toISOString()
+  const ownScheduleCases = [
+    ['plugin-owned pending one-shot', { id: 'sch-own-oneshot', kind: 'at', status: 'active', executionActive: false, target: { kind: 'session', sessionId: 'sup' }, scheduledAt: futureAt }, true, true],
+    ['plugin-owned active recurring', { id: 'sch-own-recurring', kind: 'every', everySeconds: 60, status: 'active', executionActive: false, target: { kind: 'session', sessionId: 'sup' }, scheduledAt: futureAt }, true, true],
+    ['owned due task', { id: 'sch-own-due', status: 'active', executionActive: false, target: { kind: 'session', sessionId: 'sup' }, scheduledAt: pastAt }, false, true],
+    ['owned executing task', { id: 'sch-own-executing', status: 'active', executionActive: true, target: { kind: 'session', sessionId: 'sup' }, scheduledAt: futureAt }, false, true],
+    ['tracked task targeting other session', { id: 'sch-other-future', status: 'active', executionActive: false, target: { kind: 'session', sessionId: 'w1' }, scheduledAt: futureAt }, false, true],
+    ['untracked same-target task', { id: 'sch-external-same-target', status: 'active', executionActive: false, target: { kind: 'session', sessionId: 'sup' }, scheduledAt: futureAt }, false, false],
+    ['owned task without valid time', { id: 'sch-own-invalid', status: 'active', executionActive: false, target: { kind: 'session', sessionId: 'sup' }, scheduledAt: 'not-a-time' }, false, true],
+    ['owned unknown status', { id: 'sch-own-unknown-status', status: 'mystery', executionActive: false, target: { kind: 'session', sessionId: 'sup' }, scheduledAt: futureAt }, false, true],
+  ]
+  for (const [label, item, allowed, tracked] of ownScheduleCases) {
+    const cloneWorld = makeWorld(dirs)
+    cloneWorld.schedule = [item]
+    cloneWorld.scheduleTasks = tracked ? [{ id: item.id, supervisorId: 'sup', createdAt: Date.now() }] : []
+    const result = await gateModule.checkRestartGate(makeGateContext(cloneWorld), gateOptions(cloneWorld, dirs.dir))
+    assert.equal(result.ok, allowed, `${label} gate result: ${JSON.stringify(result.blockers)}`)
+    if (allowed) assert.equal(result.blockers.length, 0, `${label} should have no blockers`)
+    else assert.ok(result.blockers.includes('schedule-active') || result.blockers.includes('schedule-status-unknown'), `${label} missing schedule blocker: ${result.blockers.join(',')}`)
+  }
+
   const lockWorld = makeWorld(dirs)
   fs.writeFileSync(path.join(lockWorld.profileDir, 'package.json.lock'), '')
   let blocked = await gateModule.checkRestartGate(makeGateContext(lockWorld), gateOptions(lockWorld, dirs.dir))
@@ -495,13 +518,13 @@ await check('supervisor restart tool registration is default-off and hot-toggles
   }
   try {
     preset.apply(ctx)
-  assert.equal(tools.size, 17)
+  assert.equal(tools.size, 18)
     assert.equal(sections.size, 2)
     assert.equal(tools.has('supervisor_request_restart'), false)
     assert.equal(tools.has('supervisor_cancel_restart'), false)
     assert.equal(sections.has('supervisor:restart'), false)
     runtimeModule.setRestartRuntimeForTests({ enabled: true, windowMinutes: 15 })
-  assert.equal(tools.size, 19)
+  assert.equal(tools.size, 20)
     assert.equal(sections.size, 3)
     const requestTool = tools.get('supervisor_request_restart')
     const cancelTool = tools.get('supervisor_cancel_restart')
@@ -514,7 +537,7 @@ await check('supervisor restart tool registration is default-off and hot-toggles
     assert.match(String(sections.get('supervisor:restart').text()), /15-minute window/)
     assert.match(String(sections.get('supervisor:restart').text()), /never killed/)
     runtimeModule.setRestartRuntimeForTests({ enabled: false, windowMinutes: 15 })
-  assert.equal(tools.size, 17)
+  assert.equal(tools.size, 18)
     assert.equal(sections.size, 2)
     assert.equal(tools.has('supervisor_request_restart'), false)
     assert.equal(sections.has('supervisor:restart'), false)

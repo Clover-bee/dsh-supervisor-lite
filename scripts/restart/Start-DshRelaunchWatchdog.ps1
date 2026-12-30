@@ -56,20 +56,27 @@ if (-not (Test-Path -LiteralPath $WatchdogPath -PathType Leaf)) {
 
 function Get-AncestorDshMain {
     $current = Get-CimInstance Win32_Process -Filter "ProcessId=$PID"
-    $candidate = $null
+    $insideDshChain = $false
     for ($depth = 0; $depth -lt 12 -and $null -ne $current; $depth++) {
         $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($current.ParentProcessId)" -ErrorAction SilentlyContinue
         if ($null -eq $parent) { break }
         if ($parent.Name -ieq 'DeepSeek Harness.exe') {
+            $insideDshChain = $true
             $line = [string]$parent.CommandLine
             if ($line -notmatch '--type=|--expose-internals|\\runner\.js|--inspect=') {
-                $candidate = $parent
+                return $parent
             }
+            # Skip excluded DSH Host/runner children only while the DSH
+            # ancestor chain is contiguous. Never leave that chain through a
+            # non-DSH parent to reach an unrelated outer instance.
+            $current = $parent
+            continue
         }
+        if ($insideDshChain) { break }
         if ($parent.Name -ieq 'explorer.exe') { break }
         $current = $parent
     }
-    return $candidate
+    return $null
 }
 
 if ($MainPid -le 0 -or [string]::IsNullOrWhiteSpace($ExePath)) {

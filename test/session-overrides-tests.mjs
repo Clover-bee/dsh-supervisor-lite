@@ -18,7 +18,7 @@ const splitTools = await import('../lib/split-tools.js')
 const actionGuide = await import('../lib/action-guide.js')
 const sessionOverrides = await import('../lib/session-overrides.js')
 
-const ALLOWED_PRESETS = ['standard', 'minimal', 'cordis', 'ptc']
+const ALLOWED_PRESETS = ['ptc', 'standard', 'minimal']
 let passed = 0
 const failures = []
 async function check(name, fn) {
@@ -505,9 +505,9 @@ async function sendAction(harness, extra = {}, options = {}) {
   }, { label: 'send', ...options })
 }
 
-await check('preset allowlist accepts only standard/minimal/cordis/ptc and rejects chat/supervisor/custom/malformed values before any card or side effect', async () => {
+await check('preset allowlist accepts only ptc/standard/minimal and rejects cordis/chat/supervisor/custom/malformed values before any card or side effect', async () => {
   assert.deepEqual([...sessionOverrides.PRESET_ALLOWLIST], ALLOWED_PRESETS)
-  for (const preset of ['chat', 'supervisor', 'unknown', 'custom']) {
+  for (const preset of ['cordis', 'chat', 'supervisor', 'unknown', 'custom']) {
     const harness = makeHarness()
     await assert.rejects(
       () => createAction(harness, { preset }, { confirm: true }),
@@ -527,7 +527,7 @@ await check('preset allowlist accepts only standard/minimal/cordis/ptc and rejec
   }
 })
 
-await check('explicit standard/minimal/cordis/ptc are passed to create, read back, reported, and persisted with requested/applied fields', async () => {
+await check('explicit ptc/standard/minimal are passed to create, read back, reported, and persisted with requested/applied fields', async () => {
   for (const preset of ALLOWED_PRESETS) {
     const harness = makeHarness()
     const result = await createAction(harness, { preset })
@@ -996,9 +996,11 @@ await check('split schema/action guide expose the new optional fields only on th
   assert.deepEqual(create.schema.properties.permission.enum, ['read-only', 'workspace-write'])
   assert.equal(create.schema.properties.preset.type, 'string')
   const presetDescription = create.schema.properties.preset.description
-  assert.equal(presetDescription, 'create_session: optional; standard | minimal | cordis | ptc; default standard.')
+  assert.match(presetDescription, /^create_session: optional;/)
+  assert.match(presetDescription, /default workerPreset \(package ptc\)/)
+  assert.match(presetDescription, /<=48/)
   for (const preset of ALLOWED_PRESETS) assert.ok(presetDescription.includes(preset), `preset field should mention ${preset}`)
-  assert.match(presetDescription, /default standard/)
+  assert.doesNotMatch(presetDescription, /cordis/)
   assert.doesNotMatch(presetDescription, /standard only/i)
 
   const sendHarness = makeHarness()

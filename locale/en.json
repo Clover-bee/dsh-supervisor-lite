@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Supervisor",
-    "description": "An idle-by-default supervisor plugin for DeepSeek Harness. It delegates work to tagged worker sessions and supports per-task preset, model, and permission settings. Includes a read-only approval guard, supervisor-owned pending queue control, notice cards, a searchable memory ledger, local diagnostics, and optional controlled restart and relaunch features. The same settings are available from the DSH settings sidebar (主管设置) and the plugin page. Tested on Windows with DSH Desktop 0.4.0-rc.1.",
+    "description": "An idle-by-default supervisor plugin for DeepSeek Harness. It delegates work to tagged worker sessions and supports per-task preset, model, and permission settings. Includes a read-only approval guard, supervisor-owned pending queue control, notice cards, a searchable memory ledger, local diagnostics, and optional controlled restart and relaunch features. The same settings are available from the DSH settings sidebar (主管设置) and the plugin page. Tested on Windows with DSH Desktop 0.4.1-alpha.1.",
     "detail": "docs/DETAIL.md"
   }
 }

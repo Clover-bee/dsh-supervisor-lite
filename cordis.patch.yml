@@ -9,7 +9,7 @@
     - id: supervisor-host
       name: dsh-supervisor-lite
       config:
-        workerPreset: standard
+        workerPreset: ptc
     - id: preset-supervisor
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -19,8 +19,8 @@
         order: 5
         plugins:
           # Native tool allow-list for the supervisor preset. Split mode registers
-          # catalog + fourteen single-action tools + queue tool + approval (17 tools); legacy
-          # mode registers catalog + batch act + approval (3 tools). Only the
+          # catalog + fourteen single-action tools + queue tool + approval + schedule (18 tools); legacy
+          # mode registers catalog + batch act + approval + schedule (4 tools). Only the
           # active set is exposed to the model. The two restart tools are allowed
           # here but are registered only when restartCoordinator is enabled.
           - id: tool-registry-native
@@ -44,11 +44,18 @@
                 - supervisor_delete_note
                 - supervisor_queue
                 - supervisor_decide_approval
+                - supervisor_schedule
                 - supervisor_act
                 - supervisor_request_restart
                 - supervisor_cancel_restart
           - id: supervisor-tools
             name: dsh-supervisor-lite/preset
+          # Official per-step time snapshot (durable user-role reading, 10-min
+          # default refresh) instead of a per-request dynamic system section.
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+            config:
+              timeZone: Asia/Shanghai
           # DSH's official compaction stack, isolated to this preset. The
           # supervisor gets automatic compaction and the /compact command; no
           # extra model tool is added.

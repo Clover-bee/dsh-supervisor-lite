@@ -13,6 +13,7 @@ const suites = [
   { file: 'reliability-tests.mjs', label: 'reliability-tests', env: {} },
   { file: 'message-delivery-tests.mjs', label: 'message-delivery-tests', env: {} },
   { file: 'queue-tests.mjs', label: 'queue-tests', env: {} },
+  { file: 'schedule-tests.mjs', label: 'schedule-tests', env: {} },
   { file: 'restart-coordinator-tests.mjs', label: 'restart-coordinator-tests', env: {} },
   { file: 'restart-team-gate-tests.mjs', label: 'restart-team-gate-tests', env: {} },
   { file: 'restart-force-tests.mjs', label: 'restart-force-tests', env: {} },

@@ -328,7 +328,7 @@ export function apply(ctx, config = {}) {
       properties: {
         message: {
           type: 'string',
-          description: 'Self-contained report: conclusion, outputs/changed files, verification, remaining problems or the exact question for the supervisor. Keep it concise.',
+          description: 'Required; non-empty after trim, <=20000 chars; self-contained report: conclusion, outputs/changed files, verification, remaining problems or the exact question for the supervisor. Keep it concise.',
         },
       },
       required: ['message'],

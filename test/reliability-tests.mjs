@@ -113,7 +113,7 @@ await check('temperature feature is gone while old config keys remain harmless',
   assert.match(policy.SUPERVISOR_SPLIT_POLICY, /Reused workers keep their existing permissions and are not changed implicitly/)
   assert.match(policy.SUPERVISOR_LEGACY_POLICY, /Existing\/reused workers keep their current permissions and are not changed implicitly/)
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(pkg.engines.dsh, '0.4.0-rc.1')
+  assert.equal(pkg.engines.dsh, '^0.4.1-alpha.1')
   assert.equal(pkg.files.includes('docs'), false)
   assert.equal(pkg.files.includes('docs/DETAIL.md'), true)
   assert.match(pkg.scripts.test, /test\/run-all\.mjs/)

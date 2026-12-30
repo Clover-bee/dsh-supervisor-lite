@@ -107,14 +107,13 @@ function makeMock() {
     agentPresets: {
       async list() {
         return [
+          { id: 'ptc', name: 'PTC' },
           { id: 'standard', name: 'Standard' },
           { id: 'minimal', name: 'Minimal' },
-          { id: 'cordis', name: 'Cordis' },
-          { id: 'ptc', name: 'PTC' },
         ]
       },
       async resolve(id) {
-        if (!['standard', 'minimal', 'cordis', 'ptc'].includes(id)) throw new Error(`Unknown agent preset: ${id}`)
+        if (!['ptc', 'standard', 'minimal'].includes(id)) throw new Error(`Unknown agent preset: ${id}`)
         return { id }
       },
     },
@@ -174,7 +173,7 @@ function makeMock() {
         return { items: [...sessions.values()].map(item => ({ ...item })) }
       },
       async create(req) {
-        if (!['supervisor', 'standard', 'minimal', 'cordis', 'ptc'].includes(req.agentPreset)) throw new Error(`unexpected preset ${req.agentPreset}`)
+        if (!['supervisor', 'ptc', 'standard', 'minimal'].includes(req.agentPreset)) throw new Error(`unexpected preset ${req.agentPreset}`)
         const id = `session-split-test-${++sessionSeq}`
         const ws = workspaces.find(item => item.id === req.workspaceId)
         if (!ws) throw new Error(`workspace missing ${req.workspaceId}`)
@@ -259,17 +258,17 @@ let workerResult
 let blankId
 let legacyActEnum
 
-await check('split mode registers exactly 17 tools and no supervisor_act', async () => {
+await check('split mode registers exactly 18 tools and no supervisor_act', async () => {
   assert.equal(toolset.resolveToolset({}), 'split')
   for (const value of ['', 'split', 'batch', 'act', '064', '0.6.' + '4', 'auto']) {
     assert.equal(toolset.resolveToolset({ DSH_SUPERVISOR_TOOLSET: value }), 'split', `only "legacy" should select the legacy toolset (got ${JSON.stringify(value)})`)
   }
   assert.equal(toolset.resolveToolset({ DSH_SUPERVISOR_TOOLSET: 'legacy' }), 'legacy')
   assert.equal(toolset.resolveToolset({ DSH_SUPERVISOR_TOOLSET: ' LEGACY ' }), 'legacy')
-  const expected = ['supervisor_catalog', ...toolset.SPLIT_ACTION_TOOL_NAMES, 'supervisor_queue', 'supervisor_decide_approval']
+  const expected = ['supervisor_catalog', ...toolset.SPLIT_ACTION_TOOL_NAMES, 'supervisor_queue', 'supervisor_decide_approval', 'supervisor_schedule']
   assert.deepEqual(tools.map(item => item.name), expected)
-  assert.equal(tools.length, 17)
-  assert.equal(capture.effects.length, 20)
+  assert.equal(tools.length, 18)
+  assert.equal(capture.effects.length, 21)
   assert.equal(tools.some(item => item.name === 'supervisor_act'), false)
   assert.equal(toolset.SPLIT_ACTION_TOOL_NAMES.length, 14)
   assert.ok(toolset.SPLIT_ACTION_TOOL_NAMES.includes('supervisor_purge_missing_session'))
@@ -295,13 +294,15 @@ await check('split mode registers exactly 17 tools and no supervisor_act', async
   assert.deepEqual(tool('supervisor_queue').parameters.properties.action.enum, ['list', 'remove', 'steer', 'edit', 'resume'])
 
   const patchText = fs.readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
+  assert.match(patchText, /- id: time-context\s+name: '@deepseek-ai\/dsh-time-context'/)
+  assert.match(patchText, /timeZone: Asia\/Shanghai/)
   const allowStart = patchText.indexOf('allow:')
   const allowEnd = patchText.indexOf('- id: supervisor-tools', allowStart)
   assert.ok(allowStart >= 0 && allowEnd > allowStart)
   const yamlAllow = [...patchText.slice(allowStart, allowEnd).matchAll(/^\s*-\s+([A-Za-z0-9_]+)\s*$/gm)].map(match => match[1])
   assert.deepEqual([...yamlAllow].sort(), [...toolset.NATIVE_ALLOW_NAMES].sort())
 
-  // Structural probe of the legacy toolset: 3 tools, and its act schema never
+  // Structural probe of the legacy toolset: 4 tools, and its act schema never
   // advertises the split-only purge action. Restore the primary capture context
   // and drop the duplicate registrations made by the probe.
   const snapshot = { effects: capture.effects.length, sections: sections.length, tools: capture.tools.length }
@@ -325,7 +326,7 @@ await check('split mode registers exactly 17 tools and no supervisor_act', async
   capture.tools.length = snapshot.tools
   process.env.DSH_SUPERVISOR_TOOLSET = previousToolset
   assert.deepEqual(legacyTools.map(item => item.name), toolset.LEGACY_TOOL_NAMES)
-  assert.equal(legacyTools.length, 3)
+  assert.equal(legacyTools.length, 4)
   legacyActEnum = legacyTools.find(item => item.name === 'supervisor_act').parameters.properties.actions.items.properties.type.enum
 })
 
@@ -674,8 +675,8 @@ await check('update_handoff validates its either/or rule and returns a field rec
   } catch (caught) { error = caught }
   assert.ok(error)
   assert.match(error.message, /^supervisor_update_handoff field\/structure error: missing handoff object; pass clear:true to clear the existing handoff/)
-  assert.match(error.message, /Missing required fields: handoff or clear:true \(exactly one\)/)
-  assert.match(error.message, /Required fields: session, handoff or clear:true \(exactly one\); allowed fields: session, handoff, clear, confirm/)
+  assert.match(error.message, /Missing required fields: handoff or clear:true/)
+  assert.match(error.message, /Required fields: session, handoff or clear:true; allowed fields: session, handoff, clear, confirm/)
   assert.ok(error.message.includes('Minimal example (pass as this tool\'s arguments): {"session":"<managed session>","handoff":{"pending":"<next step>"}}'))
   assert.ok(error.message.endsWith('Fix the fields and retry this call; do not retry unchanged.'))
   assertEnglishText(error.message, 'update_handoff field receipt')

@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const SUPERVISOR_VERSION = '0.1.0'
+    const SUPERVISOR_VERSION = '0.1.3'
 
     const store = {
       loaded: false,
